@@ -28,7 +28,8 @@ import {
 	OneColumnImageRowModel,
 	PageRowMailingListModel,
 	PageRowUnionModel,
-	PageSiteLocationModel,
+	PAGE_LOCATION_ID,
+	SITE_LOCATION_ID,
 	ResourcesRowModel,
 	ROW_TYPE_ID,
 	Tag,
@@ -57,13 +58,18 @@ import { PAGE_BUILDER_PLACEHOLDER_IMAGE_SRC } from './page-builder-placeholder';
 
 export type PagePreviewViewport = 'desktop' | 'mobile';
 
-interface RowRendererProps<T = PageRowUnionModel> {
+interface PageAnalyticsData {
 	pageId: string;
+	pageLocationId: PAGE_LOCATION_ID;
+	siteLocationIds: SITE_LOCATION_ID[];
+}
+
+interface RowRendererProps<T = PageRowUnionModel> {
+	pageAnalyticsData: PageAnalyticsData;
 	pageRow: T;
 	contentsByTagGroupId: Record<string, Content[]>;
 	tagsByTagId: Record<string, Tag>;
 	enableAnalytics: boolean;
-	livePageSiteLocations: PageSiteLocationModel[];
 	previewViewport?: PagePreviewViewport;
 	className?: string;
 }
@@ -105,12 +111,11 @@ const normalizeAnalyticsLinkUrl = (linkUrl: string) => {
 };
 
 const ResourcesRowRenderer = ({
-	pageId,
+	pageAnalyticsData,
 	pageRow,
 	className,
 	tagsByTagId,
 	enableAnalytics,
-	livePageSiteLocations,
 	previewViewport = 'desktop',
 }: RowRendererProps<ResourcesRowModel>) => {
 	const forceMobileLayout = previewViewport === 'mobile';
@@ -147,9 +152,8 @@ const ResourcesRowRenderer = ({
 								}
 
 								analyticsService.persistEvent(AnalyticsNativeEventTypeId.CLICKTHROUGH_PAGE_CONTENT, {
-									pageId,
+									...pageAnalyticsData,
 									contentId: content.contentId,
-									siteLocationIds: livePageSiteLocations.map((i) => i.siteLocationId),
 								});
 							}}
 							trackTagEvent={(tag) => {
@@ -158,9 +162,8 @@ const ResourcesRowRenderer = ({
 								}
 
 								analyticsService.persistEvent(AnalyticsNativeEventTypeId.CLICKTHROUGH_PAGE_TAG, {
-									pageId,
+									...pageAnalyticsData,
 									tagId: tag.tagId,
-									siteLocationIds: livePageSiteLocations.map((i) => i.siteLocationId),
 								});
 							}}
 						/>
@@ -172,12 +175,11 @@ const ResourcesRowRenderer = ({
 };
 
 const GroupSessionsRowRenderer = ({
-	pageId,
+	pageAnalyticsData,
 	pageTitle,
 	pageRow,
 	className,
 	enableAnalytics,
-	livePageSiteLocations,
 	previewViewport = 'desktop',
 }: RowRendererProps<GroupSessionsRowModel> & { pageTitle: string }) => {
 	const navigate = useNavigate();
@@ -244,9 +246,8 @@ const GroupSessionsRowRenderer = ({
 									analyticsService.persistEvent(
 										AnalyticsNativeEventTypeId.CLICKTHROUGH_PAGE_GROUP_SESSION,
 										{
-											pageId,
+											...pageAnalyticsData,
 											groupSessionId: groupSession.groupSessionId,
-											siteLocationIds: livePageSiteLocations.map((i) => i.siteLocationId),
 										}
 									);
 								}}
@@ -279,9 +280,8 @@ const GroupSessionsRowRenderer = ({
 										analyticsService.persistEvent(
 											AnalyticsNativeEventTypeId.CLICKTHROUGH_PAGE_GROUP_SESSION,
 											{
-												pageId,
+												...pageAnalyticsData,
 												groupSessionId: groupSession.groupSessionId,
-												siteLocationIds: livePageSiteLocations.map((i) => i.siteLocationId),
 											}
 										);
 									}}
@@ -298,13 +298,12 @@ const GroupSessionsRowRenderer = ({
 };
 
 const TagGroupRowRenderer = ({
-	pageId,
+	pageAnalyticsData,
 	pageRow,
 	className,
 	contentsByTagGroupId,
 	tagsByTagId,
 	enableAnalytics,
-	livePageSiteLocations,
 	previewViewport = 'desktop',
 }: RowRendererProps<TagGroupRowModel>) => {
 	const forceMobileLayout = previewViewport === 'mobile';
@@ -327,9 +326,8 @@ const TagGroupRowRenderer = ({
 						}
 
 						analyticsService.persistEvent(AnalyticsNativeEventTypeId.CLICKTHROUGH_PAGE_TAG_GROUP, {
-							pageId,
+							...pageAnalyticsData,
 							tagGroupId: pageRow.tagGroup.tagGroupId,
-							siteLocationIds: livePageSiteLocations.map((i) => i.siteLocationId),
 						});
 					}}
 				/>
@@ -361,9 +359,8 @@ const TagGroupRowRenderer = ({
 									analyticsService.persistEvent(
 										AnalyticsNativeEventTypeId.CLICKTHROUGH_PAGE_CONTENT,
 										{
-											pageId,
+											...pageAnalyticsData,
 											contentId: content.contentId,
-											siteLocationIds: livePageSiteLocations.map((i) => i.siteLocationId),
 										}
 									);
 								}}
@@ -373,9 +370,8 @@ const TagGroupRowRenderer = ({
 									}
 
 									analyticsService.persistEvent(AnalyticsNativeEventTypeId.CLICKTHROUGH_PAGE_TAG, {
-										pageId,
+										...pageAnalyticsData,
 										tagId: tag.tagId,
-										siteLocationIds: livePageSiteLocations.map((i) => i.siteLocationId),
 									});
 								}}
 							/>
@@ -388,12 +384,11 @@ const TagGroupRowRenderer = ({
 };
 
 const TagRowRenderer = ({
-	pageId,
+	pageAnalyticsData,
 	pageRow,
 	className,
 	tagsByTagId,
 	enableAnalytics,
-	livePageSiteLocations,
 	previewViewport = 'desktop',
 }: RowRendererProps<TagRowModel>) => {
 	const [content, setContent] = useState<Content[]>([]);
@@ -435,9 +430,8 @@ const TagRowRenderer = ({
 							}
 
 							analyticsService.persistEvent(AnalyticsNativeEventTypeId.CLICKTHROUGH_PAGE_TAG, {
-								pageId,
+								...pageAnalyticsData,
 								tagId: tag.tagId,
-								siteLocationIds: livePageSiteLocations.map((i) => i.siteLocationId),
 							});
 						}}
 					/>
@@ -469,9 +463,8 @@ const TagRowRenderer = ({
 										analyticsService.persistEvent(
 											AnalyticsNativeEventTypeId.CLICKTHROUGH_PAGE_CONTENT,
 											{
-												pageId,
+												...pageAnalyticsData,
 												contentId: content.contentId,
-												siteLocationIds: livePageSiteLocations.map((i) => i.siteLocationId),
 											}
 										);
 									}}
@@ -483,9 +476,8 @@ const TagRowRenderer = ({
 										analyticsService.persistEvent(
 											AnalyticsNativeEventTypeId.CLICKTHROUGH_PAGE_TAG,
 											{
-												pageId,
+												...pageAnalyticsData,
 												tagId: tag.tagId,
-												siteLocationIds: livePageSiteLocations.map((i) => i.siteLocationId),
 											}
 										);
 									}}
@@ -500,11 +492,10 @@ const TagRowRenderer = ({
 };
 
 const CustomRowRenderer = ({
-	pageId,
+	pageAnalyticsData,
 	pageRow,
 	className,
 	enableAnalytics,
-	livePageSiteLocations,
 	previewViewport = 'desktop',
 }: RowRendererProps<CustomRowModel>) => {
 	const columns = [...pageRow.columns].sort(
@@ -569,12 +560,9 @@ const CustomRowRenderer = ({
 													analyticsService.persistEvent(
 														AnalyticsNativeEventTypeId.CLICKTHROUGH_PAGE_LINK,
 														{
-															pageId,
+															...pageAnalyticsData,
 															linkUrl,
 															linkText,
-															siteLocationIds: livePageSiteLocations.map(
-																(i) => i.siteLocationId
-															),
 														}
 													);
 												}}
@@ -591,11 +579,10 @@ const CustomRowRenderer = ({
 };
 
 const OneColRowRenderer = ({
-	pageId,
+	pageAnalyticsData,
 	pageRow,
 	className,
 	enableAnalytics,
-	livePageSiteLocations,
 	previewViewport = 'desktop',
 }: RowRendererProps<OneColumnImageRowModel>) => {
 	const forceMobileLayout = previewViewport === 'mobile';
@@ -621,10 +608,9 @@ const OneColRowRenderer = ({
 								}
 
 								analyticsService.persistEvent(AnalyticsNativeEventTypeId.CLICKTHROUGH_PAGE_LINK, {
-									pageId,
+									...pageAnalyticsData,
 									linkUrl,
 									linkText,
-									siteLocationIds: livePageSiteLocations.map((i) => i.siteLocationId),
 								});
 							}}
 						/>
@@ -675,10 +661,9 @@ const OneColRowRenderer = ({
 							}
 
 							analyticsService.persistEvent(AnalyticsNativeEventTypeId.CLICKTHROUGH_PAGE_LINK, {
-								pageId,
+								...pageAnalyticsData,
 								linkUrl,
 								linkText,
-								siteLocationIds: livePageSiteLocations.map((i) => i.siteLocationId),
 							});
 						}}
 					/>
@@ -689,11 +674,10 @@ const OneColRowRenderer = ({
 };
 
 const TwoColRowRenderer = ({
-	pageId,
+	pageAnalyticsData,
 	pageRow,
 	className,
 	enableAnalytics,
-	livePageSiteLocations,
 	previewViewport = 'desktop',
 }: RowRendererProps<TwoColumnImageRowModel>) => {
 	const forceMobileLayout = previewViewport === 'mobile';
@@ -716,10 +700,9 @@ const TwoColRowRenderer = ({
 								}
 
 								analyticsService.persistEvent(AnalyticsNativeEventTypeId.CLICKTHROUGH_PAGE_LINK, {
-									pageId,
+									...pageAnalyticsData,
 									linkUrl,
 									linkText,
-									siteLocationIds: livePageSiteLocations.map((i) => i.siteLocationId),
 								});
 							}}
 						/>
@@ -736,10 +719,9 @@ const TwoColRowRenderer = ({
 								}
 
 								analyticsService.persistEvent(AnalyticsNativeEventTypeId.CLICKTHROUGH_PAGE_LINK, {
-									pageId,
+									...pageAnalyticsData,
 									linkUrl,
 									linkText,
-									siteLocationIds: livePageSiteLocations.map((i) => i.siteLocationId),
 								});
 							}}
 						/>
@@ -770,10 +752,9 @@ const TwoColRowRenderer = ({
 						}
 
 						analyticsService.persistEvent(AnalyticsNativeEventTypeId.CLICKTHROUGH_PAGE_LINK, {
-							pageId,
+							...pageAnalyticsData,
 							linkUrl,
 							linkText,
-							siteLocationIds: livePageSiteLocations.map((i) => i.siteLocationId),
 						});
 					}}
 				/>
@@ -793,10 +774,9 @@ const TwoColRowRenderer = ({
 						}
 
 						analyticsService.persistEvent(AnalyticsNativeEventTypeId.CLICKTHROUGH_PAGE_LINK, {
-							pageId,
+							...pageAnalyticsData,
 							linkUrl,
 							linkText,
-							siteLocationIds: livePageSiteLocations.map((i) => i.siteLocationId),
 						});
 					}}
 				/>
@@ -806,11 +786,10 @@ const TwoColRowRenderer = ({
 };
 
 const ThreeColRowRenderer = ({
-	pageId,
+	pageAnalyticsData,
 	pageRow,
 	className,
 	enableAnalytics,
-	livePageSiteLocations,
 	previewViewport = 'desktop',
 }: RowRendererProps<ThreeColumnImageRowModel>) => {
 	const forceMobileLayout = previewViewport === 'mobile';
@@ -837,10 +816,9 @@ const ThreeColRowRenderer = ({
 						}
 
 						analyticsService.persistEvent(AnalyticsNativeEventTypeId.CLICKTHROUGH_PAGE_LINK, {
-							pageId,
+							...pageAnalyticsData,
 							linkUrl,
 							linkText,
-							siteLocationIds: livePageSiteLocations.map((i) => i.siteLocationId),
 						});
 					}}
 				/>
@@ -865,10 +843,9 @@ const ThreeColRowRenderer = ({
 						}
 
 						analyticsService.persistEvent(AnalyticsNativeEventTypeId.CLICKTHROUGH_PAGE_LINK, {
-							pageId,
+							...pageAnalyticsData,
 							linkUrl,
 							linkText,
-							siteLocationIds: livePageSiteLocations.map((i) => i.siteLocationId),
 						});
 					}}
 				/>
@@ -889,10 +866,9 @@ const ThreeColRowRenderer = ({
 						}
 
 						analyticsService.persistEvent(AnalyticsNativeEventTypeId.CLICKTHROUGH_PAGE_LINK, {
-							pageId,
+							...pageAnalyticsData,
 							linkUrl,
 							linkText,
-							siteLocationIds: livePageSiteLocations.map((i) => i.siteLocationId),
 						});
 					}}
 				/>
@@ -902,22 +878,20 @@ const ThreeColRowRenderer = ({
 };
 
 const FullWidthCallToActionRowRenderer = ({
-	pageId,
+	pageAnalyticsData,
 	pageRow,
 	className,
 	enableAnalytics,
-	livePageSiteLocations,
 	previewViewport = 'desktop',
 }: RowRendererProps<CallToActionFullWidthRowModel>) => {
 	const handleButtonClick = () => {
 		if (enableAnalytics && pageRow.buttonUrl) {
 			analyticsService.persistEvent(AnalyticsNativeEventTypeId.CLICKTHROUGH_PAGE_CALL_TO_ACTION, {
-				pageId,
+				...pageAnalyticsData,
 				pageRowId: pageRow.pageRowId,
 				rowTypeId: pageRow.rowTypeId,
 				linkUrl: normalizeAnalyticsLinkUrl(pageRow.buttonUrl),
 				linkText: pageRow.buttonText ?? '',
-				siteLocationIds: livePageSiteLocations.map((i) => i.siteLocationId),
 			});
 		}
 
@@ -940,10 +914,9 @@ const FullWidthCallToActionRowRenderer = ({
 							}
 
 							analyticsService.persistEvent(AnalyticsNativeEventTypeId.CLICKTHROUGH_PAGE_LINK, {
-								pageId,
+								...pageAnalyticsData,
 								linkUrl,
 								linkText,
-								siteLocationIds: livePageSiteLocations.map((i) => i.siteLocationId),
 							});
 						}}
 					/>
@@ -957,11 +930,10 @@ const FullWidthCallToActionRowRenderer = ({
 };
 
 const BlockCallToActionRowRenderer = ({
-	pageId,
+	pageAnalyticsData,
 	pageRow,
 	className,
 	enableAnalytics,
-	livePageSiteLocations,
 	previewViewport = 'desktop',
 }: RowRendererProps<CallToActionBlockRowModel>) => {
 	const forceMobileLayout = previewViewport === 'mobile';
@@ -969,12 +941,11 @@ const BlockCallToActionRowRenderer = ({
 	const handleButtonClick = () => {
 		if (enableAnalytics && pageRow.buttonUrl) {
 			analyticsService.persistEvent(AnalyticsNativeEventTypeId.CLICKTHROUGH_PAGE_CALL_TO_ACTION, {
-				pageId,
+				...pageAnalyticsData,
 				pageRowId: pageRow.pageRowId,
 				rowTypeId: pageRow.rowTypeId,
 				linkUrl: normalizeAnalyticsLinkUrl(pageRow.buttonUrl),
 				linkText: pageRow.buttonText ?? '',
-				siteLocationIds: livePageSiteLocations.map((i) => i.siteLocationId),
 			});
 		}
 
@@ -998,10 +969,9 @@ const BlockCallToActionRowRenderer = ({
 				}
 
 				analyticsService.persistEvent(AnalyticsNativeEventTypeId.CLICKTHROUGH_PAGE_LINK, {
-					pageId,
+					...pageAnalyticsData,
 					linkUrl,
 					linkText,
-					siteLocationIds: livePageSiteLocations.map((i) => i.siteLocationId),
 				});
 			}}
 		/>
@@ -1009,11 +979,9 @@ const BlockCallToActionRowRenderer = ({
 };
 
 const MailingListRowRenderer = ({
-	pageId,
 	pageRow,
 	className,
 	enableAnalytics,
-	livePageSiteLocations,
 	previewViewport = 'desktop',
 }: RowRendererProps<MailingListRowModel>) => {
 	const handleError = useHandleError();
@@ -1093,23 +1061,21 @@ const MailingListRowRenderer = ({
 };
 
 export const getRendererForPageRow = ({
-	pageId,
+	pageAnalyticsData,
 	pageTitle,
 	pageRow,
 	contentsByTagGroupId,
 	tagsByTagId,
 	enableAnalytics,
-	livePageSiteLocations,
 	previewViewport = 'desktop',
 	className,
 }: {
-	pageId: string;
+	pageAnalyticsData: PageAnalyticsData;
 	pageTitle: string;
 	pageRow: PageRowUnionModel;
 	contentsByTagGroupId: Record<string, Content[]>;
 	tagsByTagId: Record<string, Tag>;
 	enableAnalytics: boolean;
-	livePageSiteLocations: PageSiteLocationModel[];
 	previewViewport?: PagePreviewViewport;
 	className?: string;
 }) => {
@@ -1118,12 +1084,11 @@ export const getRendererForPageRow = ({
 			check: isResourcesRow,
 			getRow: (row: any) => (
 				<ResourcesRowRenderer
-					pageId={pageId}
+					pageAnalyticsData={pageAnalyticsData}
 					pageRow={row}
 					contentsByTagGroupId={contentsByTagGroupId}
 					tagsByTagId={tagsByTagId}
 					enableAnalytics={enableAnalytics}
-					livePageSiteLocations={livePageSiteLocations}
 					previewViewport={previewViewport}
 				/>
 			),
@@ -1132,13 +1097,12 @@ export const getRendererForPageRow = ({
 			check: isGroupSessionsRow,
 			getRow: (row: any) => (
 				<GroupSessionsRowRenderer
-					pageId={pageId}
+					pageAnalyticsData={pageAnalyticsData}
 					pageTitle={pageTitle}
 					pageRow={row}
 					contentsByTagGroupId={contentsByTagGroupId}
 					tagsByTagId={tagsByTagId}
 					enableAnalytics={enableAnalytics}
-					livePageSiteLocations={livePageSiteLocations}
 					previewViewport={previewViewport}
 				/>
 			),
@@ -1147,12 +1111,11 @@ export const getRendererForPageRow = ({
 			check: isTagGroupRow,
 			getRow: (row: any) => (
 				<TagGroupRowRenderer
-					pageId={pageId}
+					pageAnalyticsData={pageAnalyticsData}
 					pageRow={row}
 					contentsByTagGroupId={contentsByTagGroupId}
 					tagsByTagId={tagsByTagId}
 					enableAnalytics={enableAnalytics}
-					livePageSiteLocations={livePageSiteLocations}
 					previewViewport={previewViewport}
 				/>
 			),
@@ -1161,12 +1124,11 @@ export const getRendererForPageRow = ({
 			check: isTagRow,
 			getRow: (row: any) => (
 				<TagRowRenderer
-					pageId={pageId}
+					pageAnalyticsData={pageAnalyticsData}
 					pageRow={row}
 					contentsByTagGroupId={contentsByTagGroupId}
 					tagsByTagId={tagsByTagId}
 					enableAnalytics={enableAnalytics}
-					livePageSiteLocations={livePageSiteLocations}
 					previewViewport={previewViewport}
 				/>
 			),
@@ -1175,12 +1137,11 @@ export const getRendererForPageRow = ({
 			check: isCustomRow,
 			getRow: (row: any) => (
 				<CustomRowRenderer
-					pageId={pageId}
+					pageAnalyticsData={pageAnalyticsData}
 					pageRow={row}
 					contentsByTagGroupId={contentsByTagGroupId}
 					tagsByTagId={tagsByTagId}
 					enableAnalytics={enableAnalytics}
-					livePageSiteLocations={livePageSiteLocations}
 					previewViewport={previewViewport}
 				/>
 			),
@@ -1189,12 +1150,11 @@ export const getRendererForPageRow = ({
 			check: isOneColumnImageRow,
 			getRow: (row: any) => (
 				<OneColRowRenderer
-					pageId={pageId}
+					pageAnalyticsData={pageAnalyticsData}
 					pageRow={row}
 					contentsByTagGroupId={contentsByTagGroupId}
 					tagsByTagId={tagsByTagId}
 					enableAnalytics={enableAnalytics}
-					livePageSiteLocations={livePageSiteLocations}
 					previewViewport={previewViewport}
 				/>
 			),
@@ -1203,12 +1163,11 @@ export const getRendererForPageRow = ({
 			check: isTwoColumnImageRow,
 			getRow: (row: any) => (
 				<TwoColRowRenderer
-					pageId={pageId}
+					pageAnalyticsData={pageAnalyticsData}
 					pageRow={row}
 					contentsByTagGroupId={contentsByTagGroupId}
 					tagsByTagId={tagsByTagId}
 					enableAnalytics={enableAnalytics}
-					livePageSiteLocations={livePageSiteLocations}
 					previewViewport={previewViewport}
 				/>
 			),
@@ -1217,12 +1176,11 @@ export const getRendererForPageRow = ({
 			check: isThreeColumnImageRow,
 			getRow: (row: any) => (
 				<ThreeColRowRenderer
-					pageId={pageId}
+					pageAnalyticsData={pageAnalyticsData}
 					pageRow={row}
 					contentsByTagGroupId={contentsByTagGroupId}
 					tagsByTagId={tagsByTagId}
 					enableAnalytics={enableAnalytics}
-					livePageSiteLocations={livePageSiteLocations}
 					previewViewport={previewViewport}
 				/>
 			),
@@ -1231,12 +1189,11 @@ export const getRendererForPageRow = ({
 			check: isCallToActionBlockRow,
 			getRow: (row: any) => (
 				<BlockCallToActionRowRenderer
-					pageId={pageId}
+					pageAnalyticsData={pageAnalyticsData}
 					pageRow={row}
 					contentsByTagGroupId={contentsByTagGroupId}
 					tagsByTagId={tagsByTagId}
 					enableAnalytics={enableAnalytics}
-					livePageSiteLocations={livePageSiteLocations}
 					previewViewport={previewViewport}
 				/>
 			),
@@ -1245,12 +1202,11 @@ export const getRendererForPageRow = ({
 			check: isCallToActionFullWidthRow,
 			getRow: (row: any) => (
 				<FullWidthCallToActionRowRenderer
-					pageId={pageId}
+					pageAnalyticsData={pageAnalyticsData}
 					pageRow={row}
 					contentsByTagGroupId={contentsByTagGroupId}
 					tagsByTagId={tagsByTagId}
 					enableAnalytics={enableAnalytics}
-					livePageSiteLocations={livePageSiteLocations}
 					previewViewport={previewViewport}
 					className={className}
 				/>
@@ -1260,12 +1216,11 @@ export const getRendererForPageRow = ({
 			check: isMailingListRow,
 			getRow: (row: any) => (
 				<MailingListRowRenderer
-					pageId={pageId}
+					pageAnalyticsData={pageAnalyticsData}
 					pageRow={row}
 					contentsByTagGroupId={contentsByTagGroupId}
 					tagsByTagId={tagsByTagId}
 					enableAnalytics={enableAnalytics}
-					livePageSiteLocations={livePageSiteLocations}
 					previewViewport={previewViewport}
 				/>
 			),

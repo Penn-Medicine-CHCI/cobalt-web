@@ -1,7 +1,13 @@
 import React from 'react';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
-import { PAGE_LOCATION_ID, PAGE_STATUS_ID, PageDetailModel, ROW_TYPE_ID } from '@/lib/models';
+import {
+	AnalyticsNativeEventTypeId,
+	PAGE_LOCATION_ID,
+	PAGE_STATUS_ID,
+	PageDetailModel,
+	ROW_TYPE_ID,
+} from '@/lib/models';
 import { analyticsService, resourceLibraryService } from '@/lib/services';
 import { getPageRowAnchorDomId } from '@/lib/utils';
 import { PagePreview } from './page-preview';
@@ -48,8 +54,8 @@ const page = {
 	pageStatusId: PAGE_STATUS_ID.LIVE,
 	pageStatusDescription: 'Published',
 	hasBeenPublished: true,
-	pageLocationId: PAGE_LOCATION_ID.FEATURED_TOPIC,
-	pageLocationDescription: 'Featured Topics',
+	pageLocationId: PAGE_LOCATION_ID.COMMUNITY,
+	pageLocationDescription: 'Communities',
 	headline: 'Resilience',
 	description: 'Description',
 	imageFileUploadId: 'image-id',
@@ -172,6 +178,11 @@ it('handles hash-only navigation without fetching again or duplicating page-view
 	expect(mockGetResourceLibrary).toHaveBeenCalledTimes(1);
 	expect(mockGetResourceLibraryFilters).toHaveBeenCalledTimes(1);
 	expect(mockPersistEvent).toHaveBeenCalledTimes(1);
+	expect(mockPersistEvent).toHaveBeenCalledWith(AnalyticsNativeEventTypeId.PAGE_VIEW_PAGE, {
+		pageId: page.pageId,
+		pageLocationId: PAGE_LOCATION_ID.COMMUNITY,
+		siteLocationIds: [],
+	});
 
 	mockScrollIntoView.mockClear();
 	await act(async () => {

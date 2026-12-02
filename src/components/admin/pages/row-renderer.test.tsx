@@ -4,13 +4,16 @@ import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import useAccount from '@/hooks/use-account';
 import { CobaltThemeProvider } from '@/jss/theme';
 import {
+	AnalyticsNativeEventTypeId,
 	BACKGROUND_COLOR_ID,
 	GROUP_SESSION_STATUS_ID,
 	GroupSessionModel,
 	GroupSessionsRowModel,
+	PAGE_LOCATION_ID,
 	ROW_PADDING_ID,
 	ROW_TYPE_ID,
 } from '@/lib/models';
+import { analyticsService } from '@/lib/services';
 import { getRendererForPageRow, PagePreviewViewport } from './row-renderer';
 
 jest.mock(
@@ -43,7 +46,10 @@ const groupSession = (index: number) =>
 const renderGroupSessions = (
 	sessions: GroupSessionModel[],
 	previewViewport: PagePreviewViewport = 'desktop',
-	{ pageTitle = 'Financial Well-being and Mental Health' }: { pageTitle?: string } = {}
+	{
+		pageTitle = 'Financial Well-being and Mental Health',
+		enableAnalytics = false,
+	}: { pageTitle?: string; enableAnalytics?: boolean } = {}
 ) => {
 	const pageRow: GroupSessionsRowModel = {
 		pageRowId: 'row-id',
@@ -64,13 +70,16 @@ const renderGroupSessions = (
 				element: (
 					<CobaltThemeProvider>
 						{getRendererForPageRow({
-							pageId: 'page-id',
+							pageAnalyticsData: {
+								pageId: 'page-id',
+								pageLocationId: PAGE_LOCATION_ID.COMMUNITY,
+								siteLocationIds: [],
+							},
 							pageTitle,
 							pageRow,
 							contentsByTagGroupId: {},
 							tagsByTagId: {},
-							enableAnalytics: false,
-							livePageSiteLocations: [],
+							enableAnalytics,
 							previewViewport,
 						})}
 					</CobaltThemeProvider>
@@ -135,3 +144,27 @@ it.each<[number, PagePreviewViewport]>([
 	expect(screen.queryByRole('button', { name: 'View All Group Sessions' })).not.toBeInTheDocument();
 	router.dispose();
 });
+
+it.each<PagePreviewViewport>(['desktop', 'mobile'])(
+	'records the community category for in-page group session clicks in %s without a menu placement',
+	(viewport) => {
+		const router = renderGroupSessions([groupSession(0)], viewport, { enableAnalytics: true });
+		const sessionAction =
+			viewport === 'desktop'
+				? screen.getByRole('button', { name: 'Learn More' })
+				: screen.getByRole('link', { name: /Group Session 0/ });
+		fireEvent.click(sessionAction);
+
+		expect(analyticsService.persistEvent).toHaveBeenCalledTimes(1);
+		expect(analyticsService.persistEvent).toHaveBeenCalledWith(
+			AnalyticsNativeEventTypeId.CLICKTHROUGH_PAGE_GROUP_SESSION,
+			{
+				pageId: 'page-id',
+				pageLocationId: PAGE_LOCATION_ID.COMMUNITY,
+				siteLocationIds: [],
+				groupSessionId: 'session-0',
+			}
+		);
+		router.dispose();
+	}
+);

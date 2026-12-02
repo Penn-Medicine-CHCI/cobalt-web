@@ -1,5 +1,5 @@
 import Cookies from 'js-cookie';
-import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Container } from 'react-bootstrap';
 import {
 	AnalyticsNativeEventTypeId,
@@ -80,7 +80,15 @@ const PageRowAnchorScroller = ({ pageRowAnchorIds }: { pageRowAnchorIds: string[
 export const PagePreview = ({ page, enableAnalytics, previewViewport = 'desktop' }: PagePreviewProps) => {
 	const pageTitle = page.headline ?? 'No hero headline';
 	const [searchParams] = useSearchParams();
-	const livePageSiteLocationIdsRef = useRef(page.livePageSiteLocations.map((i) => i.siteLocationId));
+	const pageLocationData = useMemo(
+		() => ({
+			pageLocationId: page.pageLocationId,
+			siteLocationIds: page.livePageSiteLocations.map((location) => location.siteLocationId),
+		}),
+		[page.pageLocationId, page.livePageSiteLocations]
+	);
+	const pageLocationDataRef = useRef(pageLocationData);
+	const pageAnalyticsData = { pageId: page.pageId, ...pageLocationData };
 
 	// Use cookieName that includes the page ID
 	const cookieName = useMemo(() => cookieNameForPage(page.pageId), [page.pageId]);
@@ -109,11 +117,12 @@ export const PagePreview = ({ page, enableAnalytics, previewViewport = 'desktop'
 		[pageRows]
 	);
 
-	useEffect(() => {
-		livePageSiteLocationIdsRef.current = page.livePageSiteLocations.map((i) => i.siteLocationId);
-	}, [page.livePageSiteLocations]);
+	useLayoutEffect(() => {
+		pageLocationDataRef.current = pageLocationData;
+	}, [pageLocationData]);
 
 	const fetchData = useCallback(async () => {
+		const pageViewData = { pageId: page.pageId, ...pageLocationDataRef.current };
 		const [libraryResponse, filtersResponse] = await Promise.all([
 			resourceLibraryService.getResourceLibrary().fetch(),
 			resourceLibraryService.getResourceLibraryFilters().fetch(),
@@ -134,10 +143,7 @@ export const PagePreview = ({ page, enableAnalytics, previewViewport = 'desktop'
 		);
 
 		if (enableAnalytics) {
-			analyticsService.persistEvent(AnalyticsNativeEventTypeId.PAGE_VIEW_PAGE, {
-				pageId: page.pageId,
-				siteLocationIds: livePageSiteLocationIdsRef.current,
-			});
+			analyticsService.persistEvent(AnalyticsNativeEventTypeId.PAGE_VIEW_PAGE, pageViewData);
 		}
 	}, [enableAnalytics, page.pageId]);
 
@@ -184,13 +190,12 @@ export const PagePreview = ({ page, enableAnalytics, previewViewport = 'desktop'
 				pageRow.rowTypeId === ROW_TYPE_ID.CALL_TO_ACTION_FULL_WIDTH ? (
 					<div key={pageRow.pageRowId} {...getPageRowAnchorProps(pageRow.pageRowAnchorId)}>
 						{getRendererForPageRow({
-							pageId: page.pageId,
+							pageAnalyticsData,
 							pageTitle,
 							pageRow,
 							contentsByTagGroupId: contentsByTagGroupId ?? {},
 							tagsByTagId: tagsByTagId ?? {},
 							enableAnalytics,
-							livePageSiteLocations: page.livePageSiteLocations,
 							previewViewport,
 							className: getRowPaddingClassName(pageRow.paddingTopId, pageRow.paddingBottomId),
 						})}
@@ -204,13 +209,12 @@ export const PagePreview = ({ page, enableAnalytics, previewViewport = 'desktop'
 					>
 						<Container className={getRowPaddingClassName(pageRow.paddingTopId, pageRow.paddingBottomId)}>
 							{getRendererForPageRow({
-								pageId: page.pageId,
+								pageAnalyticsData,
 								pageTitle,
 								pageRow,
 								contentsByTagGroupId: contentsByTagGroupId ?? {},
 								tagsByTagId: tagsByTagId ?? {},
 								enableAnalytics,
-								livePageSiteLocations: page.livePageSiteLocations,
 								previewViewport,
 							})}
 						</Container>
