@@ -2,8 +2,8 @@ This project was bootstrapped with [Create React App](https://github.com/faceboo
 
 ## Environment Versions
 
-[Node.js](https://nodejs.org/en/) `v18.12.1`<br/>
-[NPM](https://www.npmjs.com/) `v8.19.2`
+[Node.js](https://nodejs.org/en/) `v22.23.5`<br/>
+[NPM](https://www.npmjs.com/) `v10.9.9`
 
 ## Available Scripts
 
