@@ -45,6 +45,10 @@ const useSignInPatientStyles = createUseThemedStyles((theme) => ({
 		maxWidth: 360,
 		margin: '0 auto',
 	},
+	taglineHtml: {
+		'& > h4': { marginBottom: 0 },
+		'& > p': { ...theme.fonts.small, marginTop: 16, marginBottom: 0 },
+	},
 }));
 
 const accountSourceVariantMap = {
@@ -61,6 +65,7 @@ export const SignInPatient = ({ onAccountSourceClick }: SignInCobaltProps) => {
 
 	const { institution, accountSources } = useAccount();
 	const classes = useSignInPatientStyles();
+	const taglineOverride = institution.landingPageTaglineOverride;
 
 	return (
 		<div className={classes.signInOuter}>
@@ -73,14 +78,16 @@ export const SignInPatient = ({ onAccountSourceClick }: SignInCobaltProps) => {
 									<Logo className="text-primary" width={151.11} height={20} />
 								</div>
 								<h1 className="mb-6">Welcome to {institution?.name}</h1>
-								{!institution.landingPageTaglineOverride && (
+								{taglineOverride && /<[a-z][^>]*>/i.test(taglineOverride) ? (
+									<div
+										className={classNames('mb-6', classes.taglineHtml)}
+										dangerouslySetInnerHTML={{ __html: taglineOverride }}
+									/>
+								) : (
 									<h4 className="mb-6">
-										The {institution?.integratedCareProgramName} program connects you to the correct
-										level of mental healthcare
+										{taglineOverride ||
+											`The ${institution?.integratedCareProgramName} program connects you to the correct level of mental healthcare`}
 									</h4>
-								)}
-								{institution.landingPageTaglineOverride && (
-									<h4 className="mb-6">{institution.landingPageTaglineOverride}</h4>
 								)}
 								<hr className="mb-6" />
 								<h3 className="mb-4">Sign in</h3>
