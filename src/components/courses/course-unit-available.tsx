@@ -126,6 +126,7 @@ interface CourseUnitAvailableProps {
 	onActivityComplete(): void;
 	onSkipActivityButtonClick(): void;
 	onNextButtonClick(): void;
+	returnsToCourseHome: boolean;
 	onView?(courseUnit: CourseUnitModel): void;
 	onCompletionThresholdPassed(courseUnit: CourseUnitModel): void;
 	courseUnitContent: Content[];
@@ -145,6 +146,7 @@ export const CourseUnitAvailable = ({
 	onActivityComplete,
 	onSkipActivityButtonClick,
 	onNextButtonClick,
+	returnsToCourseHome,
 	onView,
 	onCompletionThresholdPassed,
 	courseUnitContent,
@@ -456,10 +458,8 @@ export const CourseUnitAvailable = ({
 						className="d-flex align-items-center text-decoration-none pe-3"
 						onClick={onNextButtonClick}
 					>
-						{courseUnit.courseUnitTypeId === CourseUnitTypeId.FINAL ? 'Go to course home' : 'Next'}
-						{courseUnit.courseUnitTypeId !== CourseUnitTypeId.FINAL && (
-							<SvgIcon kit="far" icon="chevron-right" size={16} className="ms-1" />
-						)}
+						{returnsToCourseHome ? 'Go to course home' : 'Next'}
+						{!returnsToCourseHome && <SvgIcon kit="far" icon="chevron-right" size={16} className="ms-1" />}
 					</Button>
 				) : (
 					<Button

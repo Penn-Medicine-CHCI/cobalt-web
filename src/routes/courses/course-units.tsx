@@ -32,18 +32,32 @@ export async function loader() {
 	return null;
 }
 
-const normalizeCourseUnitTitle = (title: string) =>
+const behaviorBridgeCourseUrlNames = new Set([
+	'managing-challenging-behaviors',
+	'building-better-sleep',
+	'parenting-teens',
+	'understanding-trauma',
+]);
+
+const wrapUpModuleTitles = new Set(['course wrap up', 'wrap up']);
+const wrapUpResourceTitles = new Set([
+	'additional resources',
+	'additional resources for managing challenging behaviors',
+	'course handouts',
+]);
+
+const normalizeTitle = (title: string) =>
 	title
 		.toLowerCase()
 		.replace(/[^a-z0-9]+/g, ' ')
 		.trim();
 
 const isKeepLearningUnit = (courseUnit: CourseUnitModel) => {
-	const normalizedTitle = normalizeCourseUnitTitle(courseUnit.title);
+	const normalizedTitle = normalizeTitle(courseUnit.title);
 	return normalizedTitle === 'klwbb' || normalizedTitle.includes('keep learning with behavior bridge');
 };
 
-const isWrapUpUnit = (courseUnit: CourseUnitModel) => normalizeCourseUnitTitle(courseUnit.title).includes('wrap up');
+const isWrapUpUnit = (courseUnit: CourseUnitModel) => normalizeTitle(courseUnit.title).includes('wrap up');
 
 export const Component = () => {
 	const handleError = useHandleError();
@@ -113,9 +127,30 @@ export const Component = () => {
 		});
 	}, [courseIdentifier, navigate, unitId]);
 
+	const returnsToCourseHome = useMemo(() => {
+		const isFinalUnit = courseUnit?.courseUnitTypeId === CourseUnitTypeId.FINAL;
+		if (!course || !courseUnit || !behaviorBridgeCourseUrlNames.has(course.urlName)) {
+			return isFinalUnit;
+		}
+
+		const courseModule = course.courseModules.find((module) => module.courseModuleId === courseUnit.courseModuleId);
+		if (!courseModule || !wrapUpModuleTitles.has(normalizeTitle(courseModule.title))) {
+			return isFinalUnit;
+		}
+
+		// Use the new navigation once the updated unit order is present.
+		const [firstUnit] = courseModule.courseUnits;
+		const lastUnit = courseModule.courseUnits[courseModule.courseUnits.length - 1];
+		if (firstUnit && isKeepLearningUnit(firstUnit) && wrapUpResourceTitles.has(normalizeTitle(lastUnit.title))) {
+			return courseUnit.courseUnitId === lastUnit.courseUnitId;
+		}
+
+		return isFinalUnit;
+	}, [course, courseUnit]);
+
 	const navigateToNextUnit = useCallback(
 		(currentCourse: CourseModel) => {
-			if (!currentCourse.currentCourseSession) {
+			if (returnsToCourseHome || !currentCourse.currentCourseSession) {
 				navigate(`/courses/${currentCourse.urlName}`);
 				return;
 			}
@@ -136,7 +171,7 @@ export const Component = () => {
 				navigate(`/courses/${currentCourse.urlName}`);
 			}
 		},
-		[courseUnit, navigate]
+		[courseUnit, navigate, returnsToCourseHome]
 	);
 
 	const handleActivityComplete = useCallback(async () => {
@@ -149,14 +184,6 @@ export const Component = () => {
 
 		fetchData();
 	}, [courseUnit?.courseUnitTypeId, fetchData]);
-
-	const getIsLastUnit = useCallback(() => {
-		if (!courseUnit) {
-			return false;
-		}
-
-		return courseUnit.courseUnitTypeId === CourseUnitTypeId.FINAL;
-	}, [courseUnit]);
 
 	const handleSkipActivityButtonClick = useCallback(() => {
 		try {
@@ -172,13 +199,8 @@ export const Component = () => {
 				throw new Error('course.currentCourseSession is undefined.');
 			}
 
-			const { currentCourseSession, urlName, courseId } = course;
-
-			if (getIsLastUnit()) {
-				navigate(`/courses/${urlName}`);
-			} else {
-				navigateToNextUnit(course);
-			}
+			const { currentCourseSession, courseId } = course;
+			navigateToNextUnit(course);
 
 			analyticsService.persistEvent(AnalyticsNativeEventTypeId.CLICKTHROUGH_COURSE_UNIT_SKIP, {
 				courseId,
@@ -190,21 +212,15 @@ export const Component = () => {
 		} catch (error) {
 			handleError(error);
 		}
-	}, [course, courseUnit, getIsLastUnit, handleError, navigate, navigateToNextUnit]);
+	}, [course, courseUnit, handleError, navigateToNextUnit]);
 
 	const handleCompletedUnitNextButtonClick = useCallback(() => {
 		if (!course) {
 			throw new Error('course is undefined.');
 		}
 
-		const { urlName } = course;
-
-		if (getIsLastUnit()) {
-			navigate(`/courses/${urlName}`);
-		} else {
-			navigateToNextUnit(course);
-		}
-	}, [course, getIsLastUnit, navigate, navigateToNextUnit]);
+		navigateToNextUnit(course);
+	}, [course, navigateToNextUnit]);
 
 	const handleCourseUnitView = useCallback(
 		async (viewedCourseUnit: CourseUnitModel) => {
@@ -444,6 +460,7 @@ export const Component = () => {
 									{courseUnitCompleted && courseUnit.showRestartActivityWhenComplete ? (
 										<CourseUnitComplete
 											courseUnit={courseUnit}
+											returnsToCourseHome={returnsToCourseHome}
 											completionMessages={
 												course.currentCourseSession
 													?.courseSessionUnitCompletionMessagesByCourseUnitId ?? {}
@@ -466,6 +483,7 @@ export const Component = () => {
 													{course.currentCourseSession && (
 														<CourseUnitAvailable
 															courseUrlName={course.urlName}
+															returnsToCourseHome={returnsToCourseHome}
 															courseSessionId={
 																course.currentCourseSession?.courseSessionId
 															}
