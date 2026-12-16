@@ -137,6 +137,25 @@ it('does not show Account Geolocation when the reporting API omits it', async ()
 	expect(screen.queryByRole('option', { name: 'Analytics - Account Geolocation' })).not.toBeInTheDocument();
 });
 
+it.each([true, false])('respects analytics access (%s) for the sleep download', async (canViewAnalytics) => {
+	mockAccount(canViewAnalytics);
+	const sleepReportName = 'Analytics - Building Healthy Sleep Download';
+	mockReportTypes([
+		{ reportTypeId: 'PROVIDER_APPOINTMENTS', description: 'Provider Appointments' },
+		{ reportTypeId: ReportTypeId.COURSE_BUILDING_HEALTHY_SLEEP_DOWNLOAD, description: sleepReportName },
+	]);
+
+	render(<Reports />);
+	await screen.findByRole('option', { name: 'Provider Appointments' });
+
+	const sleepOption = screen.queryByRole('option', { name: sleepReportName });
+	if (canViewAnalytics) {
+		expect(sleepOption).toBeInTheDocument();
+	} else {
+		expect(sleepOption).not.toBeInTheDocument();
+	}
+});
+
 it('downloads Account Geolocation with local date-times and the server-provided CSV filename', async () => {
 	mockAccount(false);
 	mockReportTypes([
