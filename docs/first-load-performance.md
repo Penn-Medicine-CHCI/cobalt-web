@@ -2,7 +2,22 @@
 
 **Goal** — Shrink the shared JavaScript bundle that blocks the first screen. Check total JavaScript requested on a cold visit to catch code that moves out of the main bundle but still loads immediately.
 
-**Current focus** — The MHIC change passed manual verification. The [patient route split](#patient-route-split) brings the shared main bundle from 777 KB to 489 KB gzipped across both changes. Verify the patient flow in a browser next. Keep illustration work and changes confined to already deferred code on hold.
+**Current focus** — [Scheduling and provider management](#4-defer-scheduling-and-provider-management) now load on demand. Browser verification is pending for scheduling, provider management and the [patient route split](#patient-route-split). Illustration work stays on hold.
+
+## First-load results for Cobalt
+
+As of December 16, 2026, loading MHIC, patient, scheduling and provider management screens on demand cut the uncompressed JavaScript for a fresh sign-in from **2.90 MB to 1.49 MB** (**48.6% less**). At gzip level 9, the same four scripts went from **848 KB to 480 KB** (**43.4% less**).
+
+| JavaScript                     | Original | Current |   Saved | Reduction |
+| ------------------------------ | -------: | ------: | ------: | --------: |
+| Main bundle, uncompressed      |  2.78 MB | 1.36 MB | 1.41 MB |     50.9% |
+| Main bundle, gzip              |   777 KB |  408 KB |  369 KB |     47.5% |
+| Total sign-in JS, uncompressed |  2.90 MB | 1.49 MB | 1.41 MB |     48.6% |
+| Total sign-in JS, gzip         |   848 KB |  480 KB |  368 KB |     43.4% |
+
+The sign-in total includes the main bundle, analytics and two route scripts. These are local production-build sizes for a simulated cold visit. Live transfer sizes and page-load times still need browser measurements.
+
+For each update, calculate the cumulative reduction from the [original byte counts](#reporting-baseline) before rounding. Keep the same Cobalt build configuration and sign-in scenario.
 
 ## Starting estimates and proposed targets
 
@@ -76,13 +91,51 @@ The [staff layout](../src/routes/ic/mhic/mhic-layout.tsx), four list views and s
 -   [x] Run the [eligibility-exit test](../src/routes/ic/patient/eligibility-exit.test.tsx) and check all seven direct links in both compiled builds with synthetic data.
 -   [ ] Manually verify patient intake, assessment completion and results, eligibility exit or check-in where available. Refresh a patient deep link and check transitions under throttling.
 
-#### 4. Follow up on scheduling and provider management
+#### 4. Defer scheduling and provider management
 
--   [ ] Defer the five named [scheduling panels](../src/pages/scheduling) across their eight child routes. Map each named export to React Router's `Component` in a route `lazy` callback. Preserve the existing scheduling guard and [calendar outlet context](../src/pages/scheduling/my-schedule.tsx).
--   [ ] Load each of the eight [provider management screens](../src/pages/provider-management/index.tsx) from its individual module using the same named-export approach. Keep `config.providerManagementFeature` in place and test both flag states.
--   [ ] Test direct appointment and availability links, closing a panel back to the same calendar date, and provider profile links. Run the [appointment detail test](../src/pages/scheduling/appointment-detail-panel.test.tsx) and compare sign-in bytes after each group.
+**Implemented** — Before this change both Cobalt and Penn included 18 scheduling files and eight provider management screens in the main script. The two steps removed [336 KB uncompressed and 81 KB gzipped](#scheduling-and-provider-management-results) from both the Cobalt main script and cold sign-in.
 
-#### Verification checklist
+Only [routes.tsx](../src/routes.tsx) changed in production code. Each route's `lazy` callback imports a single file and returns its named export as React Router's `Component`. The edit panels reuse callbacks across URLs. Authentication, error handling, widget implementations, [date picker CSS](../src/app-providers.tsx) and SVGs stayed intact.
+
+##### 4a. Scheduling panels and date picker
+
+The [calendar](../src/pages/scheduling/my-schedule.tsx) was already lazy. Its child panels now load separately, including the [appointment](../src/pages/scheduling/appointment-form.tsx) and [availability](../src/pages/scheduling/availability-form.tsx) forms that import [DatePicker](../src/components/date-picker.tsx).
+
+-   [x] Remove the five static panel imports. Connect the eight children of `/scheduling` to their existing named exports.
+
+| Child paths under `/scheduling/`                                                                                   | Named export                                                                                      |
+| ------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------- |
+| `appointments/new-appointment`, `appointments/:appointmentId/edit`                                                 | [RoutedEditAppointmentPanel](../src/pages/scheduling/routed-edit-appointment-panel.tsx)           |
+| `appointments/:appointmentId`                                                                                      | [RoutedAppointmentDetailPanel](../src/pages/scheduling/routed-appointment-detail-panel.tsx)       |
+| `availabilities`                                                                                                   | [RoutedManageAvailailityPanel](../src/pages/scheduling/routed-managed-availabilities-panel.tsx)   |
+| `availabilities/new-availability`, `availabilities/new-blocked-time`, `availabilities/:logicalAvailabilityId/edit` | [RoutedEditAvailabilityPanel](../src/pages/scheduling/routed-edit-availability-panel.tsx)         |
+| `availabilities/:logicalAvailabilityId`                                                                            | [RoutedSelectedAvailabilityPanel](../src/pages/scheduling/routed-selected-availability-panel.tsx) |
+
+-   [x] Preserve `ToggledOutlet`, [canAccessProviderScheduling](../src/lib/utils/account-utils.ts), `hideFooter`, the `MySchedule` parent and its outlet context. The edit panels use the URL suffix to distinguish creating an appointment, availability or blocked time.
+-   [x] Add [provider route tests](../src/routes-provider.test.tsx) following [routes-ic.test.tsx](../src/routes-ic.test.tsx). Check that importing the router and matching sign-in or the calendar loads no panel. Match all eight paths, check `appointmentId` and `logicalAvailabilityId` where present and resolve each callback to the expected component. Check that an account without a provider ID still sees `NoMatch`.
+-   [x] Run the [appointment detail test](../src/pages/scheduling/appointment-detail-panel.test.tsx) and the checks below. Confirm that the scheduling panels and date picker JavaScript leave the main and sign-in scripts.
+
+-   [ ] **Manual browser check** — With a linked provider test account, open `/scheduling` and switch calendar dates. Open an appointment, edit its date and cancel. Test availability and blocked time, refresh a detail link and check that closing returns to the expected date or panel. Save a test change and confirm both calendars refresh. Canceling a new availability returns to the calendar, as it did before this change.
+
+##### 4b. Provider management and typeahead
+
+The [local flag](../src/config/config.local.ts) defaults to `false`. The old [grouped import](../src/pages/provider-management/index.tsx) pulled in every screen even with the flag off.
+
+-   [x] Remove the grouped import. Keep the eight routes inside `config.providerManagementFeature` and import each file directly by its literal path. For example, `providers/:providerId/basics` should load `@/pages/provider-management/basics` and return `ProviderManagementBasics` as `Component`. Importing the shared index dynamically would still group the screens together.
+-   [x] Apply the same mapping to `profile`, `clinical-background`, `communication`, `bluejeans-connection`, `payment-types-accepted`, `personal-details` and `cobalt-bio`. Preserve the separate `providers/:urlName` route and its `provider-detail` ID.
+-   [x] Set the flag before importing the route tree in isolated tests. With the flag off, confirm no management route is registered. With it on, match all eight paths, check `providerId` and resolve each expected component. Test `providers/:urlName` in both cases. Leave the local default unchanged.
+-   [x] Repeat the size checks. Confirm that management screens, [TypeaheadHelper](../src/components/typeahead-helper.tsx) and `react-bootstrap-typeahead` leave the main and sign-in scripts. Check that the scheduling code stays deferred.
+
+-   [ ] **Manual browser check** — In a flag-enabled test session, use a linked provider account to open its profile, follow edit links and reload a deep link. Select and remove typeahead options in Basics, Clinical Background and Personal Details. Verify that Back returns to the profile when entered from there. Some forms currently prevent submission without saving, so compare with existing behavior.
+
+##### Checks after each step
+
+-   [x] Run the frontend suite and build Cobalt and Penn in separate output directories using the same production compiler and local settings as the baseline.
+-   [x] Check source maps for the main bundle and every initial sign-in script. Record byte counts and percentage changes in the [measurement log](#reporting-baseline).
+-   [x] Simulate delayed chunks and missing scripts with test data. Check the first panel or editor, Retry and the refresh flag.
+-   [ ] Verify real browser timings, navigation on a slow network and recovery after a reload.
+
+#### Integrated care verification checklist
 
 | Scenario                                                                                             | Expected behavior                                                                                                                                                                              |
 | ---------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -114,12 +167,11 @@ Run the frontend suite with `CI=true npm test -- --watchAll=false --runInBand` f
 
 Recheck these estimates after the route work. Pick the largest remaining contributor to the route being improved.
 
-| Work item                                                           | Approximate gzip size in main | Effort       |
-| ------------------------------------------------------------------- | ----------------------------: | ------------ |
-| Font Awesome kit                                                    |                         69 KB | Medium       |
-| Compatibility code                                                  |                         49 KB | Low to audit |
-| Lodash                                                              |                         29 KB | Low          |
-| [Scheduling and provider management screens](#b-route-loading-plan) |                         14 KB | Low          |
+| Work item          | Approximate gzip size in main | Effort       |
+| ------------------ | ----------------------------: | ------------ |
+| Font Awesome kit   |                         69 KB | Medium       |
+| Compatibility code |                         49 KB | Low to audit |
+| Lodash             |                         29 KB | Low          |
 
 -   [ ] **Icons** — Audit dynamic icon names in [svg-icon.tsx](../src/components/svg-icon.tsx). Try explicit imports or a smaller registry. Verify icons selected from data, CSS masks and institution overrides.
 -   [ ] **Browser support** — Compare [polyfills.ts](../src/polyfills.ts) and the abort controller import in [app.tsx](../src/app.tsx) with supported browsers. Remove redundant polyfills only after testing the oldest supported clients.
@@ -134,6 +186,17 @@ Recheck these estimates after the route work. Pick the largest remaining contrib
 -   [ ] Repeat the cold-load tests after each change. Check that opening the first deferred feature still feels responsive and that a deployment with new chunk names recovers cleanly.
 
 ## Measurement log
+
+### Reporting baseline
+
+Use revision `204d20ec0` as the fixed baseline for the final report. The first checkpoint covers both the MHIC and patient route changes in `d0f871d95`. Each value is in bytes. Calculate each reduction as `100 × (original − current) / original`.
+
+| Cobalt build                   |      Main | Main gzip | Sign-in total | Sign-in total gzip |
+| ------------------------------ | --------: | --------: | ------------: | -----------------: |
+| Original (`204d20ec0`)         | 2,778,544 |   777,017 |     2,904,987 |            847,941 |
+| MHIC and patient (`d0f871d95`) | 1,699,989 |   489,170 |     1,830,212 |            561,161 |
+| After scheduling               | 1,452,610 |   432,113 |     1,582,833 |            504,104 |
+| After provider management      | 1,364,366 |   408,151 |     1,494,589 |            480,142 |
 
 ### MHIC build comparison
 
@@ -168,6 +231,19 @@ December 16, 2026 · Compared with the MHIC split above using the same build set
 Across both changes, Cobalt's main script shrank by **37%** and total sign-in JS fell by **34%**. Sign-in still requested four scripts and skipped all seven patient screens. Patient landing went from four JS requests to nine and the MHIC overview from eight to thirteen in this step. Both downloaded fewer bytes. Real network delays and time to first interaction are still unmeasured.
 
 Both main source maps now exclude the seven patient routes, Quill and the two shared illustrations. The SVG components and styling stayed intact. All 366 frontend tests passed. Simulated visits covered each patient screen, the redirect from assessment completion to results, the MHIC overview, order assessment and shelf interactions.
+
+### Scheduling and provider management results
+
+December 16, 2026 · Each percentage below compares with the immediately preceding build. The cumulative results at the top use the original baseline. Sign-in still requested four scripts, so each step saved the same number of bytes in main and total sign-in JS.
+
+| Cobalt change       | Uncompressed saved | Gzip saved | Main reduction, raw / gzip | Sign-in reduction, raw / gzip |
+| ------------------- | -----------------: | ---------: | -------------------------: | ----------------------------: |
+| Scheduling panels   |          247,379 B |   57,057 B |              14.6% / 11.7% |                 13.5% / 10.2% |
+| Provider management |           88,244 B |   23,962 B |                6.1% / 5.5% |                   5.6% / 4.8% |
+
+The original estimates covered the panels, screens and two widgets. The scheduling split also removed dependencies including Formik and React Input Mask from startup. In both institutions, the main and sign-in source maps now exclude the scheduling panels, provider management screens, `react-datepicker` and `react-bootstrap-typeahead`. Penn's final main script measured 1,364,337 B uncompressed and 408,169 B gzipped. Its sign-in total measured 1,490,703 B and 478,928 B respectively.
+
+All 379 frontend tests passed. Separate Cobalt and Penn builds with the provider flag enabled also kept both widgets out of sign-in. Simulated visits with synthetic responses covered all 16 routes, changing dates, canceling edits, opening blocked time and selecting and removing typeahead options. Simulated appointment and availability saves refreshed both calendars. Opening the calendar without a panel requested five scripts, up from three. When a panel or editor script failed to load, jsdom showed Retry and the app set its existing refresh flag. Real browser reload behavior and timings remain open.
 
 ### Browser measurements
 
