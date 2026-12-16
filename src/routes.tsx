@@ -30,12 +30,6 @@ import useAccount from './hooks/use-account';
 
 import { AppDefaultLayout, AppErrorDefaultLayout } from './app-default-layout';
 
-import MhicOrderAssessment from './routes/ic/mhic/order-assessment';
-import PatientAssessmentComplete from './routes/ic/patient/assessment-complete';
-import PatientEligibilityExit from './routes/ic/patient/eligibility-exit';
-import PatientDemographicsIntroduction from './routes/ic/patient/demographics-introduction';
-import PatientDemographics from './routes/ic/patient/patient-demographics';
-import PatientDemographicsThanks from './routes/ic/patient/demographics-thanks';
 import { RoutedAppointmentDetailPanel } from './pages/scheduling/routed-appointment-detail-panel';
 import { RoutedEditAppointmentPanel } from './pages/scheduling/routed-edit-appointment-panel';
 import { RoutedEditAvailabilityPanel } from './pages/scheduling/routed-edit-availability-panel';
@@ -43,9 +37,6 @@ import { RoutedManageAvailailityPanel } from './pages/scheduling/routed-managed-
 import { RoutedSelectedAvailabilityPanel } from './pages/scheduling/routed-selected-availability-panel';
 import { routeRedirects } from './route-redirects';
 import { LoginDestinationIdRouteMap } from './contexts/account-context';
-import PatientAssessmentResults from './routes/ic/patient/assessment-results';
-import { mhicShelfRouteObject } from './routes/ic/mhic/patient-order-shelf';
-import PatientCheckIn from './routes/ic/patient/patient-check-in';
 import CareEncounterLinkRedirect from './pages/care-encounter-link-redirect';
 
 import AsyncWrapper from './components/async-page';
@@ -110,6 +101,17 @@ export const PasswordForgot = lazyLoadWithRefresh(() => import('@/pages/password
 export const PasswordReset = lazyLoadWithRefresh(() => import('@/pages/password-reset'));
 export const Reports = lazyLoadWithRefresh(() => import('@/pages/admin-cms/reports'));
 export const MySchedule = lazyLoadWithRefresh(() => import('@/pages/scheduling/my-schedule'));
+
+const MhicOrderAssessment = lazyLoadWithRefresh(() => import('@/routes/ic/mhic/order-assessment'));
+const PatientDemographicsIntroduction = lazyLoadWithRefresh(
+	() => import('@/routes/ic/patient/demographics-introduction')
+);
+const PatientDemographics = lazyLoadWithRefresh(() => import('@/routes/ic/patient/patient-demographics'));
+const PatientDemographicsThanks = lazyLoadWithRefresh(() => import('@/routes/ic/patient/demographics-thanks'));
+const PatientAssessmentComplete = lazyLoadWithRefresh(() => import('@/routes/ic/patient/assessment-complete'));
+const PatientEligibilityExit = lazyLoadWithRefresh(() => import('@/routes/ic/patient/eligibility-exit'));
+const PatientAssessmentResults = lazyLoadWithRefresh(() => import('@/routes/ic/patient/assessment-results'));
+const PatientCheckIn = lazyLoadWithRefresh(() => import('@/routes/ic/patient/patient-check-in'));
 
 export const ScreeningQuestionsPage = lazyLoadWithRefresh(() => import('@/pages/screening/screening-questions'));
 export const Interaction = lazyLoadWithRefresh(() => import('@/pages/interaction'));
@@ -408,6 +410,14 @@ const LegacyCareExperienceRoute = ({ element, featureId, isLegacyEnabled }: Lega
 			replace
 		/>
 	);
+};
+
+const mhicShelfRouteObject: RouteObject = {
+	path: ':patientOrderId',
+	lazy: () => import('@/routes/ic/mhic/patient-order-shelf'),
+	handle: {
+		isMhicPatientOrderShelf: true,
+	},
 };
 
 export const routes: RouteObject[] = [
