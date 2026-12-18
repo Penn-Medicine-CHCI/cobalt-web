@@ -1,15 +1,5 @@
 import { config } from '@/config';
 
-import {
-	ProviderManagementBasics,
-	ProviderManagementBluejeansConnection,
-	ProviderManagementClinicalBackground,
-	ProviderManagementCobaltBio,
-	ProviderManagementCommunication,
-	ProviderManagementPaymentTypesAccepted,
-	ProviderManagementPersonalDetails,
-	ProviderManagementProfile,
-} from '@/pages/provider-management';
 import Cookies from 'js-cookie';
 import React, { useCallback, useMemo, useState } from 'react';
 import {
@@ -30,22 +20,8 @@ import useAccount from './hooks/use-account';
 
 import { AppDefaultLayout, AppErrorDefaultLayout } from './app-default-layout';
 
-import MhicOrderAssessment from './routes/ic/mhic/order-assessment';
-import PatientAssessmentComplete from './routes/ic/patient/assessment-complete';
-import PatientEligibilityExit from './routes/ic/patient/eligibility-exit';
-import PatientDemographicsIntroduction from './routes/ic/patient/demographics-introduction';
-import PatientDemographics from './routes/ic/patient/patient-demographics';
-import PatientDemographicsThanks from './routes/ic/patient/demographics-thanks';
-import { RoutedAppointmentDetailPanel } from './pages/scheduling/routed-appointment-detail-panel';
-import { RoutedEditAppointmentPanel } from './pages/scheduling/routed-edit-appointment-panel';
-import { RoutedEditAvailabilityPanel } from './pages/scheduling/routed-edit-availability-panel';
-import { RoutedManageAvailailityPanel } from './pages/scheduling/routed-managed-availabilities-panel';
-import { RoutedSelectedAvailabilityPanel } from './pages/scheduling/routed-selected-availability-panel';
 import { routeRedirects } from './route-redirects';
 import { LoginDestinationIdRouteMap } from './contexts/account-context';
-import PatientAssessmentResults from './routes/ic/patient/assessment-results';
-import { mhicShelfRouteObject } from './routes/ic/mhic/patient-order-shelf';
-import PatientCheckIn from './routes/ic/patient/patient-check-in';
 import CareEncounterLinkRedirect from './pages/care-encounter-link-redirect';
 
 import AsyncWrapper from './components/async-page';
@@ -110,6 +86,24 @@ export const PasswordForgot = lazyLoadWithRefresh(() => import('@/pages/password
 export const PasswordReset = lazyLoadWithRefresh(() => import('@/pages/password-reset'));
 export const Reports = lazyLoadWithRefresh(() => import('@/pages/admin-cms/reports'));
 export const MySchedule = lazyLoadWithRefresh(() => import('@/pages/scheduling/my-schedule'));
+
+const loadEditAppointmentPanel = async () => ({
+	Component: (await import('@/pages/scheduling/routed-edit-appointment-panel')).RoutedEditAppointmentPanel,
+});
+const loadEditAvailabilityPanel = async () => ({
+	Component: (await import('@/pages/scheduling/routed-edit-availability-panel')).RoutedEditAvailabilityPanel,
+});
+
+const MhicOrderAssessment = lazyLoadWithRefresh(() => import('@/routes/ic/mhic/order-assessment'));
+const PatientDemographicsIntroduction = lazyLoadWithRefresh(
+	() => import('@/routes/ic/patient/demographics-introduction')
+);
+const PatientDemographics = lazyLoadWithRefresh(() => import('@/routes/ic/patient/patient-demographics'));
+const PatientDemographicsThanks = lazyLoadWithRefresh(() => import('@/routes/ic/patient/demographics-thanks'));
+const PatientAssessmentComplete = lazyLoadWithRefresh(() => import('@/routes/ic/patient/assessment-complete'));
+const PatientEligibilityExit = lazyLoadWithRefresh(() => import('@/routes/ic/patient/eligibility-exit'));
+const PatientAssessmentResults = lazyLoadWithRefresh(() => import('@/routes/ic/patient/assessment-results'));
+const PatientCheckIn = lazyLoadWithRefresh(() => import('@/routes/ic/patient/patient-check-in'));
 
 export const ScreeningQuestionsPage = lazyLoadWithRefresh(() => import('@/pages/screening/screening-questions'));
 export const Interaction = lazyLoadWithRefresh(() => import('@/pages/interaction'));
@@ -408,6 +402,14 @@ const LegacyCareExperienceRoute = ({ element, featureId, isLegacyEnabled }: Lega
 			replace
 		/>
 	);
+};
+
+const mhicShelfRouteObject: RouteObject = {
+	path: ':patientOrderId',
+	lazy: () => import('@/routes/ic/mhic/patient-order-shelf'),
+	handle: {
+		isMhicPatientOrderShelf: true,
+	},
 };
 
 export const routes: RouteObject[] = [
@@ -713,35 +715,47 @@ export const routes: RouteObject[] = [
 								children: [
 									{
 										path: 'appointments/new-appointment',
-										element: <RoutedEditAppointmentPanel />,
+										lazy: loadEditAppointmentPanel,
 									},
 									{
 										path: 'appointments/:appointmentId/edit',
-										element: <RoutedEditAppointmentPanel />,
+										lazy: loadEditAppointmentPanel,
 									},
 									{
 										path: 'appointments/:appointmentId',
-										element: <RoutedAppointmentDetailPanel />,
+										lazy: async () => ({
+											Component: (
+												await import('@/pages/scheduling/routed-appointment-detail-panel')
+											).RoutedAppointmentDetailPanel,
+										}),
 									},
 									{
 										path: 'availabilities',
-										element: <RoutedManageAvailailityPanel />,
+										lazy: async () => ({
+											Component: (
+												await import('@/pages/scheduling/routed-managed-availabilities-panel')
+											).RoutedManageAvailailityPanel,
+										}),
 									},
 									{
 										path: 'availabilities/new-availability',
-										element: <RoutedEditAvailabilityPanel />,
+										lazy: loadEditAvailabilityPanel,
 									},
 									{
 										path: 'availabilities/new-blocked-time',
-										element: <RoutedEditAvailabilityPanel />,
+										lazy: loadEditAvailabilityPanel,
 									},
 									{
 										path: 'availabilities/:logicalAvailabilityId/edit',
-										element: <RoutedEditAvailabilityPanel />,
+										lazy: loadEditAvailabilityPanel,
 									},
 									{
 										path: 'availabilities/:logicalAvailabilityId',
-										element: <RoutedSelectedAvailabilityPanel />,
+										lazy: async () => ({
+											Component: (
+												await import('@/pages/scheduling/routed-selected-availability-panel')
+											).RoutedSelectedAvailabilityPanel,
+										}),
 									},
 								],
 							},
@@ -948,35 +962,59 @@ export const routes: RouteObject[] = [
 						? [
 								{
 									path: 'providers/:providerId/profile',
-									element: <ProviderManagementProfile />,
+									lazy: async () => ({
+										Component: (await import('@/pages/provider-management/profile'))
+											.ProviderManagementProfile,
+									}),
 								},
 								{
 									path: 'providers/:providerId/basics',
-									element: <ProviderManagementBasics />,
+									lazy: async () => ({
+										Component: (await import('@/pages/provider-management/basics'))
+											.ProviderManagementBasics,
+									}),
 								},
 								{
 									path: 'providers/:providerId/clinical-background',
-									element: <ProviderManagementClinicalBackground />,
+									lazy: async () => ({
+										Component: (await import('@/pages/provider-management/clinical-background'))
+											.ProviderManagementClinicalBackground,
+									}),
 								},
 								{
 									path: 'providers/:providerId/communication',
-									element: <ProviderManagementCommunication />,
+									lazy: async () => ({
+										Component: (await import('@/pages/provider-management/communication'))
+											.ProviderManagementCommunication,
+									}),
 								},
 								{
 									path: 'providers/:providerId/bluejeans-connection',
-									element: <ProviderManagementBluejeansConnection />,
+									lazy: async () => ({
+										Component: (await import('@/pages/provider-management/bluejeans-connection'))
+											.ProviderManagementBluejeansConnection,
+									}),
 								},
 								{
 									path: 'providers/:providerId/payment-types-accepted',
-									element: <ProviderManagementPaymentTypesAccepted />,
+									lazy: async () => ({
+										Component: (await import('@/pages/provider-management/payment-types-accepted'))
+											.ProviderManagementPaymentTypesAccepted,
+									}),
 								},
 								{
 									path: 'providers/:providerId/personal-details',
-									element: <ProviderManagementPersonalDetails />,
+									lazy: async () => ({
+										Component: (await import('@/pages/provider-management/personal-details'))
+											.ProviderManagementPersonalDetails,
+									}),
 								},
 								{
 									path: 'providers/:providerId/cobalt-bio',
-									element: <ProviderManagementCobaltBio />,
+									lazy: async () => ({
+										Component: (await import('@/pages/provider-management/cobalt-bio'))
+											.ProviderManagementCobaltBio,
+									}),
 								},
 						  ]
 						: []),

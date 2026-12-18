@@ -1,12 +1,4 @@
-import {
-	LoaderFunctionArgs,
-	RouteObject,
-	defer,
-	useLoaderData,
-	useLocation,
-	useMatches,
-	useNavigate,
-} from 'react-router-dom';
+import { LoaderFunctionArgs, defer, useLoaderData, useLocation, useMatches, useNavigate } from 'react-router-dom';
 
 import React, { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { Badge, Button, Tab } from 'react-bootstrap';
@@ -28,14 +20,6 @@ import { MhicPatientOrderShelfActions } from '@/components/integrated-care/mhic/
 import { usePolledLoaderData } from '@/hooks/use-polled-loader-data';
 import useHandleError from '@/hooks/use-handle-error';
 import { AnalyticsNativeEventMhicOrderDetailSectionId, AnalyticsNativeEventTypeId } from '@/lib/models';
-
-export const mhicShelfRouteObject: RouteObject = {
-	path: ':patientOrderId',
-	lazy: () => import('@/routes/ic/mhic/patient-order-shelf'),
-	handle: {
-		isMhicPatientOrderShelf: true,
-	},
-};
 
 export function useMhicPatientOrdereShelfLoaderData() {
 	const matches = useMatches();
